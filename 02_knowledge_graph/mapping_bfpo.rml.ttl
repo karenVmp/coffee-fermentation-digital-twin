@@ -1,0 +1,230 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rml: <http://semweb.mmlab.be/ns/rml#> .
+@prefix ql: <http://semweb.mmlab.be/ns/ql#> .
+@prefix bfpo: <https://w3id.org/bfpo#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# --- Data source ---
+<#FuenteCSV>
+    rml:source "siaf_reference_batch.csv" ;
+    rml:referenceFormulation ql:CSV .
+
+# --- Bioreactor (individual) ---
+<#MapBiorreactor>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#{bioreactor_id}" ;
+        rr:class bfpo:Bioreactor
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "bioreactor_id" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasFermentationTemperature ;
+        rr:objectMap [ rml:reference "fermentation_temperature_c" ; rr:datatype xsd:float ]
+    ] ;
+    # Link from the bioreactor to each of its observations
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasObservation ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#Obs_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] ;
+    # Fermentation method hosted by the bioreactor (processing_method = SIAF)
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hosts ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#{processing_method}Fermentation" ]
+    ] .
+
+# --- One observation per record ---
+<#MapObservacion>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Obs_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Bioreactor
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasFermentationDuration ;
+        rr:objectMap [ rml:reference "fermentation_duration_h" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasPH ;
+        rr:objectMap [ rml:reference "ph" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasBrixDegree ;
+        rr:objectMap [ rml:reference "brix_degree" ; rr:datatype xsd:float ]
+    ] .
+# The total SCA score is recorded only on the SCA_... node, because in BFPO
+# the domain of hasSCAScore is the SCAScore class.
+
+# --- Total SCA score (one individual per observation) ---
+# Each attribute score is represented by its own individual (see below)
+<#MapSCAScore>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:SCAScore
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAScore ;
+        rr:objectMap [ rml:reference "sca_score_total" ; rr:datatype xsd:float ]
+    ] ;
+    # Link from the SCA score to its quality classification
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasQualityClassification ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#{quality_classification}" ]
+    ] .
+
+# --- Sensory attributes (one individual per attribute and observation) ---
+# the domain of hasSCAAttributeScore is SensoryAttribute in BFPO; each
+# individual is typed with the attribute class and linked to its SCA
+# score through isPartOf, as in the domain relationships.
+
+<#MapAroma>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Aroma_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Aroma
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "aroma_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapFlavor>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Flavor_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Flavor
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "flavor_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapAftertaste>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Aftertaste_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Aftertaste
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "aftertaste_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapSensoryAcidity>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#SensoryAcidity_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:SensoryAcidity
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "acidity_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapBody>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Body_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Body
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "body_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapBalance>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Balance_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Balance
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "balance_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapSweetness>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Sweetness_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Sweetness
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "sweetness_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapCupClarity>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#CupClarity_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:CupClarity
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "cup_clarity_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+<#MapUniformity>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#Uniformity_{fermentation_id}_{fermentation_duration_h}h" ;
+        rr:class bfpo:Uniformity
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:hasSCAAttributeScore ;
+        rr:objectMap [ rml:reference "uniformity_score" ; rr:datatype xsd:float ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate bfpo:isPartOf ;
+        rr:objectMap [ rr:template "https://w3id.org/bfpo#SCA_{fermentation_id}_{fermentation_duration_h}h" ]
+    ] .
+
+# --- Quality classification ---
+<#MapCalidad>
+    rml:logicalSource <#FuenteCSV> ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/bfpo#{quality_classification}" ;
+        rr:class bfpo:QualityClassification
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "quality_classification" ; rr:datatype xsd:string ]
+    ] .
