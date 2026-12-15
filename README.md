@@ -36,4 +36,4 @@ The interpretive summary, the web interface and some code identifiers are in Spa
 
 ## License
 
-BFPO and the knowledge graph are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source code is released under the MIT License (see `LICENSE`).
+BFPO and the knowledge graph are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 
